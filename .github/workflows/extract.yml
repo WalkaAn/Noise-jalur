@@ -1,0 +1,27 @@
+name: Extract zip
+# Upload noisecut.zip ke root repo -> workflow ini membukanya ke root repo lalu menghapus zip.
+on:
+  push:
+    paths: ['noisecut.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip into repo root
+        run: |
+          test -f noisecut.zip
+          mkdir /tmp/x && unzip -q noisecut.zip -d /tmp/x
+          SRC=$(find /tmp/x -maxdepth 1 -mindepth 1 -type d | head -n1)
+          rsync -a --exclude '.github' "$SRC"/ ./
+          rm noisecut.zip
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Extract noisecut.zip" || echo "nothing to commit"
+          git push
